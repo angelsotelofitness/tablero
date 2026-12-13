@@ -241,6 +241,14 @@
     document.querySelectorAll('[data-pc="'+k+'"]').forEach(function(x){x.hidden=!ABRE[k]||!ABRE[x.getAttribute('data-pk')]})};
   var COLC={mqb:'#a8ff3e',desc:'#f5a623',sin:'#9a9a9a',noReal:'#555'};
   var RUTA_TXT={solo:'agendó solo',rescatado:'rescatado',termino:'tú lo agendaste',wa:'WhatsApp',mano:'a mano'};
+  // Por dónde llegó cada lead (Angel, 13 dic 2026), como fondo sutil en 👥: pasó el formulario, el formulario lo descalificó
+  // (puso menos de $10,000 o que no contaba), WhatsApp, o sin dato.
+  var PROC={form:['Pasó el formulario','rgba(168,255,62,.13)'],formNo:['Formulario lo descalificó','rgba(255,107,107,.13)'],wa:['WhatsApp','rgba(77,184,255,.13)'],otro:['Sin dato','rgba(255,255,255,.04)']};
+  function procDe(o){
+    if(o.inversion)return sinDinero(o)?'formNo':'form';
+    if(o.origen==='whatsapp'||rutaDe(o)==='wa')return 'wa';
+    return 'otro';
+  }
   function explorador(F,T,g,W){
     var C=F.config||{},B=bench(C),AD=(F.meta&&F.meta.anunciosDia)||[],Cfg=Object.assign({},C,{inicio:T.inicio}),esc=g.esc;
     if(!T.inicio)return '';
@@ -265,10 +273,11 @@
     var cmqb=function(r){if(!r.gasto)return '<b style="font-size:1.15em">'+r.mqb+'</b>';if(!r.mqb)return r.gasto>=2*B.cpmqb.bien?'<b style="color:'+COLOR.bad+'">0</b>':'<b>0</b>';var e=estado(B.cpmqb,r.cpmqb);return '<b style="font-size:1.15em">'+r.mqb+'</b> <span style="color:'+(COLOR[e]||'inherit')+';font-weight:700">'+din(r.cpmqb)+'</span>'};
     var celdas=function(r){return '<td>'+din0(r,r.gasto)+'</td><td><b style="font-size:1.15em">'+r.leads+'</b> <span class="sub">'+(r.gasto?din(r.cpl):'')+'</span></td><td>'+mini(r)+'</td><td>'+cmqb(r)+'</td>'+
       '<td><b>'+r.sqb+'</b> <span class="sub">'+(r.mqb?Math.round(r.sqb/r.mqb*100)+'%':'')+(r.gasto&&r.sqb?' · '+din(r.cpsqb):'')+'</span></td><td><b>'+r.show+'</b></td><td><b>'+r.ventas+'</b>'+(r.cash1?' <span class="sub">'+din(r.cash1)+'</span>':'')+'</td>'};
-    var persona=function(o){var c=o.calificado?'mqb':contactoDe(o);
+    var persona=function(o){var c=o.calificado?'mqb':contactoDe(o),pr=PROC[procDe(o)];
       var m=o.calificado?['MQB · '+RUTA_TXT[rutaDe(o)],o.confirmada&&'SQB',o.asistio&&'Show',o.oferta&&'Oferta',o.venta&&'Venta'].filter(Boolean):[{desc:'Descalificado',sin:'Sin contacto',noReal:'No real'}[c]];
-      return '<div style="border-left:4px solid '+COLC[c]+';background:var(--card2,rgba(255,255,255,.04));border-radius:6px;padding:6px 10px;min-width:180px;flex:1 1 200px;max-width:320px">'+
-        '<b>'+esc(o.nombre||'Sin nombre')+'</b><br><span class="sub" style="font-size:12px">'+fcorta(o.dia)+' · '+esc(ETAPA[o.etapa]||o.etapa)+'</span><br><span style="font-size:12px">'+m.join(' · ')+'</span></div>'};
+      // Barra = hasta dónde llegó; fondo = por dónde llegó (Angel, 13 dic 2026)
+      return '<div style="border-left:4px solid '+COLC[c]+';background:'+pr[1]+';border-radius:6px;padding:6px 10px;min-width:180px;flex:1 1 200px;max-width:320px">'+
+        '<b>'+esc(o.nombre||'Sin nombre')+'</b><br><span class="sub" style="font-size:12px">'+fcorta(o.dia)+' · '+esc(ETAPA[o.etapa]||o.etapa)+' · '+pr[0]+'</span><br><span style="font-size:12px">'+m.join(' · ')+'</span></div>'};
     var gente=function(crm,k,cols,padre){var l=crm.slice().sort(function(a,b){return a.creada<b.creada?1:-1});
       var ver=ABRE[k]&&(!padre||ABRE[padre]);
       return '<tr data-pk="'+k+'"'+(padre?' data-pc="'+padre+'"':'')+(ver?'':' hidden')+'><td colspan="'+cols+'"><div style="display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 8px">'+(l.length?l.map(persona).join(''):'<span class="sub">Sin leads todavía</span>')+'</div></td></tr>'};
@@ -291,7 +300,7 @@
       }).join('');
     }).join('');
     var tot='<tr><td class="n"><b>Total</b></td>'+celdas(W?reales(F,W):T)+'</tr>';
-    var ley='<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:0 0 8px">'+[['mqb','MQB'],['desc','Descalificado'],['sin','Sin contacto']].map(function(p){return '<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+COLC[p[0]]+';margin-right:5px"></i>'+p[1]+'</span>'}).join('')+'<span class="sub">· Toca un conjunto para ver sus anuncios; 👥 abre quién es cada lead. Costo por MQB en color contra tu benchmark ('+din(B.cpmqb.bien)+').</span></div>';
+    var ley='<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:0 0 8px">'+[['mqb','MQB'],['desc','Descalificado'],['sin','Sin contacto']].map(function(p){return '<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+COLC[p[0]]+';margin-right:5px"></i>'+p[1]+'</span>'}).join('')+'<span class="sub">· En 👥 el fondo dice por dónde llegó:</span>'+['form','formNo','wa'].map(function(k){return '<span style="background:'+PROC[k][1].replace('.13)','.35)')+';padding:0 6px;border-radius:4px">'+PROC[k][0]+'</span>'}).join('')+'<span class="sub">· Toca un conjunto para ver sus anuncios; 👥 abre quién es cada lead. Costo por MQB en color contra tu benchmark ('+din(B.cpmqb.bien)+').</span></div>';
     return g.panel('Conjuntos y anuncios · '+(W?W.t+(W.tipo==='sem'?' ('+W.r+')':''):'toda la campaña'),'',ley+'<div class="tscroll"><table class="tt"><thead><tr><th>Conjunto / anuncio</th><th>Invertido</th><th>Leads · $ c/u</th><th>Contacto</th><th>MQB · $ c/u</th><th>SQB · % · $ c/u</th><th>Show</th><th>Ventas</th></tr></thead><tbody>'+cuerpo+tot+'</tbody></table></div>','full');
   }
 
