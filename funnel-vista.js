@@ -544,11 +544,15 @@
     var cashV=R.cash1-(R.cashRes||0),cob=R.fact?cashV/R.fact*100:null,aov=R.ventas?R.fact/R.ventas:null;
     var col=function(ok){return ok==null?'inherit':ok?'var(--ok)':'#ff6b6b'};
     var tile=function(t,v,s,c,chipT){return '<div class="fbr nada" style="flex:1 1 200px"><div class="fbrh"><span>'+t+'</span></div><b style="font-size:2em;color:'+c+'">'+v+'</b>'+(chipT||'')+'<small>'+s+'</small></div>'};
+    // Solo métricas del Success Tracker v2 con su benchmark Bluehackers (Angel, 12 dic 2026: "no me quiero inventar métricas"):
+    // ROAS Revenue (BH 5 a 10), ROAS FECC-UF (BH 2 a 5), $ AOV-UF (primer cobro promedio por venta) y % Cash Collected sin reservas (+50%).
+    var chipB=function(ok){return ok==null?'':' <span class="chip '+(ok?'ok':'bad')+'">'+(ok?'Bien':'Mal')+'</span>'};
+    var aovUF=R.ventas?cashV/R.ventas:null;
     var h='<div class="fbrev">'+
-      tile('ROAS facturación',rx(R.roas),din(R.fact)+' facturado ÷ '+din(R.gasto)+' invertido',col(R.roas==null?null:R.roas>=1))+
-      tile('ROAS cash upfront',rx(R.roiCash),din(R.cash1)+' cobrado ÷ '+din(R.gasto)+' · arriba de 1x los anuncios se pagan con lo cobrado',col(R.roiCash==null?null:R.roiCash>=1))+
-      tile('AOV · ticket promedio',R.ventas?din(aov):'Sin ventas',R.ventas?din(R.fact)+' ÷ '+s1n(R.ventas,'venta','ventas'):'facturado ÷ ventas','inherit')+
-      tile('% cobrado de lo facturado',cob==null?'—':pc(cob),(R.fact?din(cashV)+' de '+din(R.fact)+' · ':'')+'bien más de 50%',col(cob==null?null:cob>50),cob==null?'':' <span class="chip '+(cob>50?'ok':'bad')+'">'+(cob>50?'Bien':'Mal')+'</span>')+
+      tile('ROAS Revenue',rx(R.roas),din(R.fact)+' facturado ÷ '+din(R.gasto)+' en anuncios · BH 5 a 10x',col(R.roas==null?null:R.roas>=5),chipB(R.roas==null?null:R.roas>=5))+
+      tile('ROAS FECC-UF (cash upfront)',rx(R.roiCash),din(R.cash1)+' cobrado ÷ '+din(R.gasto)+' en anuncios · BH 2 a 5x',col(R.roiCash==null?null:R.roiCash>=2),chipB(R.roiCash==null?null:R.roiCash>=2))+
+      tile('$ AOV-UF · primer cobro por venta',R.ventas?din(aovUF):'Sin ventas',R.ventas?din(cashV)+' cobrado en la llamada ÷ '+s1n(R.ventas,'venta','ventas'):'cobrado en la llamada ÷ ventas','inherit')+
+      tile('% Cash Collected sin reservas',cob==null?'—':pc(cob),(R.fact?din(cashV)+' de '+din(R.fact)+' facturado · ':'')+'BH más de 50%',col(cob==null?null:cob>50),chipB(cob==null?null:cob>50))+
       '</div>';
     return g.panel('¿Puedo escalar? '+(W?W.de:'de la campaña'),'',h,'full');
   }
