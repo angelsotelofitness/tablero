@@ -14,6 +14,8 @@
   "dm": { "campana": "ads dm|^dm\\b", "inicio": "2026-12-08", "presupuestoDia": 266 },
   "tagCalificado": "calificado",
   "_noMqb": "Oportunidades que Angel marca como NO calificadas aunque la IA del triaje las haya confirmado (2 dic 2026). Solo ids de 0BH | Closers. No cuentan como MQB ni SQB en la página ni en Bookings (Califica = No); la llamada sigue igual.",
+  "_descalificados": "Leads de anuncio que Angel descalificó al hablarles y agendó en el calendario orgánico para no mandar su perfil a la API de Meta (13 dic 2026). Cuentan como lead de su anuncio, descalificados, nunca MQB. Ids de 0BH | Closers.",
+  "descalificados": ["X54waOmIjqlnV8vhQspR"],
   "noMqb": ["aHbgx7d8MFYLX1KDa2Bj", "bK5P9oTIfYywjIMLPZLK", "dVjigyFK9mABo9BS4iEZ"],
   "_campoCobrado": "Campo de la oportunidad \"Cobrado en la llamada\" (Moneda), lo llena Angel al cerrar una venta o reserva (3 dic 2026). Cash upfront y Bookings Y salen de aquí; vacío = sin monto, no se supone.",
   "campoCobrado": "sN9DSqSYArT4UB8uEJo9",

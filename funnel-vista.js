@@ -212,7 +212,7 @@
   // 'noReal' = No Aplica (bot o basura) · 'desc' = hablaste con él y no calificó (downsell, sin dinero, tuvo llamada) ·
   // 'sin' = no ha contestado (Lead, WhatsApp Inbound, En Outbound, Nutrición, No Responde y lo demás)
   var DESCALIFICADO=['downsell','noCerroDownsell','noDinero','perdida','tenida','pendienteOferta','reembolso'];
-  function contactoDe(o){return o.etapa==='noAplica'?'noReal':DESCALIFICADO.indexOf(o.etapa)>=0?'desc':'sin'}
+  function contactoDe(o){return o.desc?'desc':o.etapa==='noAplica'?'noReal':DESCALIFICADO.indexOf(o.etapa)>=0?'desc':'sin'}
   // Del lead al SQB (Angel, 12 dic 2026): tablero, números grandes y una barra por paso
   function leadASqb(R,g){
     if(!R.leads)return '';

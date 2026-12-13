@@ -214,7 +214,10 @@ async function leerCRM(cfg, historial, metaDM, eventos) {
       // MQB = etiqueta "calificado" del formulario, o que Angel lo confirmó tras hablar con él (agenda manual o
       // rescatado que sí tenía presupuesto; Angel, 19 nov 2026)
       // Excepción: los ids de noMqb en funnel-config.json, que Angel marcó como no calificados (la IA del triaje los confirmó; 2 dic 2026)
-      calificado: (cfg.noMqb || []).includes(x.id) ? false : !!h.calificado || !!est.pasoConfirmada,
+      // descalificados (Angel, 13 dic 2026): lead del anuncio que Angel descalificó al hablarle y agendó en el calendario
+      // orgánico (para no mandar el perfil a la API de Meta). Cuenta como lead de su anuncio, descalificado, nunca MQB.
+      calificado: (cfg.noMqb || []).includes(x.id) || (cfg.descalificados || []).includes(x.id) ? false : !!h.calificado || !!est.pasoConfirmada,
+      desc: (cfg.descalificados || []).includes(x.id) || undefined,
       manual: x.source !== cfg.fuenteOportunidad,
       inversion: h.inversion,
       ...est,
@@ -225,7 +228,7 @@ async function leerCRM(cfg, historial, metaDM, eventos) {
       // DM = otra campaña (Angel, 2 dic 2026): el bot de setting crea su oportunidad con fuente "DM Instagram" desde el 1 dic;
       // antes se ven por la visita de Instagram sin anuncio. La página los saca de los números del funnel.
       // Desde el 8 dic 2026: 'dmAnuncio' = Ads a DM (su propia vista); 'instagram' = DM orgánico
-      origen: dmAnuncio ? 'dmAnuncio' : esDM || deOrganico.has(x.contactId) ? 'instagram' : attr.utmContent || attr.adName ? 'anuncio' : x.source === 'WhatsApp' ? 'whatsapp'
+      origen: dmAnuncio ? 'dmAnuncio' : esDM || (deOrganico.has(x.contactId) && !(cfg.descalificados || []).includes(x.id)) ? 'instagram' : attr.utmContent || attr.adName ? 'anuncio' : x.source === 'WhatsApp' ? 'whatsapp'
         : (x.attributions || []).some((a) => a.medium === 'instagram') ? 'instagram' : (x.attributions || []).length ? 'sinUtm' : 'manual',
       // Lo que de verdad se cobró en la llamada: campo "Cobrado en la llamada" de la oportunidad (Angel, 3 dic 2026). null = sin monto
       cobrado: cobradoDe(x, cfg.campoCobrado),
