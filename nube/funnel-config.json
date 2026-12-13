@@ -1,0 +1,28 @@
+{
+  "_nota": "Pestaña Booking funnel de la página ASF (15 nov 2026). Decisiones de Angel: 1,500 MXN al día, se decide el día 14, el cierre a las 30 llamadas, show up = 72% confirma y de esos 70% asiste. Cambiar aquí y reiniciar la página.",
+  "inicio": null,
+  "campana": "booking|\\bbf\\b|agenda",
+  "presupuestoDia": 1500,
+  "diasDecision": 14,
+  "llamadasCierre": 30,
+  "precioContado": 25000,
+  "precioCuotas": 28000,
+  "primerPagoCuotas": 14000,
+  "pctContado": 50,
+  "fuenteOportunidad": "Llamada de diagnóstico · ASF Training",
+  "_dm": "Campaña de anuncios a DM (Angel, 8 dic 2026), vista 'Ads a DM' de la pestaña Anuncios. campana = regex del nombre en Meta; inicio = desde cuándo cuenta gasto y agendas (las campañas viejas de DM llevan el mismo nombre). El anuncio de cada agenda sale de la palabra que escribió (etiqueta 'anuncio dm:' o 'cta:') = última palabra del nombre del anuncio en Meta.",
+  "dm": { "campana": "ads dm|^dm\\b", "inicio": "2026-12-08", "presupuestoDia": 266 },
+  "tagCalificado": "calificado",
+  "_noMqb": "Oportunidades que Angel marca como NO calificadas aunque la IA del triaje las haya confirmado (2 dic 2026). Solo ids de 0BH | Closers. No cuentan como MQB ni SQB en la página ni en Bookings (Califica = No); la llamada sigue igual.",
+  "noMqb": ["aHbgx7d8MFYLX1KDa2Bj", "bK5P9oTIfYywjIMLPZLK", "dVjigyFK9mABo9BS4iEZ"],
+  "_campoCobrado": "Campo de la oportunidad \"Cobrado en la llamada\" (Moneda), lo llena Angel al cerrar una venta o reserva (3 dic 2026). Cash upfront y Bookings Y salen de aquí; vacío = sin monto, no se supone.",
+  "campoCobrado": "sN9DSqSYArT4UB8uEJo9",
+  "_anuncioManual": "Anuncio que el lead dijo en la llamada cuando llegó sin UTM (WhatsApp o a mano). Angel, 2 dic 2026. Solo ids de 0BH | Closers; manda sobre la atribución del CRM.",
+  "anuncioManual": {
+    "VXyxhAToxSDNMLAwfB1J": { "anuncio": "3.Ad1-Tu LinkedIn dice una cosa", "conjunto": "Broad/Edad 35-55/MEX" },
+    "v6BeonpYenvge34UOUMV": { "anuncio": "Sin anuncio identificado (llegó por WhatsApp)", "conjunto": "Broad/Edad 35-55/MEX", "_": "Venta del 9 dic 2026: Angel sabe que es del conjunto 1, no de qué anuncio" },
+    "tNFRVLOYImM3DgTtYdCC": { "anuncio": "Lunes A1 G7 H20 SEL v1", "conjunto": "T04 A1 Broad 35-55 MX", "_": "Octavio, WhatsApp 10 dic 2026: Meta lo atribuyó a Lunes y Angel lo toma así (12 dic 2026)" }
+  },
+  "_notas": "Avisos arriba de la pestaña Anuncios. El del criterio de MQB (desde el 23 nov) se quitó el 9 dic 2026 (Angel: ya se usa otro criterio).",
+  "notas": []
+}

@@ -1,0 +1,26 @@
+{
+ "loc": "jDojVoPhpZeVDSZ0oRip",
+ "sal": "Z06q9zIulnMYSpTmqY4q5w==",
+ "iter": 200000,
+ "funnel": {
+  "calendario": "12AtijAjR4HD0TO2wVCV",
+  "otrosCalendarios": [
+   {
+    "id": "wFVhYIHqky2Bj54Pcb08",
+    "origen": "organico"
+   },
+   {
+    "id": "mflVDHOPp1id9kiY0TaC",
+    "origen": "dm"
+   },
+   {
+    "id": "h1GuAgtRUCsfqGblL0sz",
+    "origen": "reagenda"
+   },
+   {
+    "id": "80b58WiYc5igf8XPALS4",
+    "origen": "reagendaFinal"
+   }
+  ]
+ }
+}

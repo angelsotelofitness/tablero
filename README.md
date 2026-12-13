@@ -1,2 +1,3 @@
-# tablero
-Tablero ASF (datos cifrados)
+# Tablero ASF
+
+Datos cifrados. Sin la clave no se puede leer nada.
