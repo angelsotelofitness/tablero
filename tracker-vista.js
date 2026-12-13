@@ -273,6 +273,8 @@
       {t:'Gastado en anuncios',v:g.din(f('$ Investment ADS Total')),sub:'DM '+g.din(dmo&&dmo.total)+' · HO '+g.din(ho&&ho.total),c:'var(--p3)'},
       {t:'Cash collected',v:g.din(f('$ Cash Collected')),sub:tgt('$ Cash Collected')!=null?'Meta '+g.din(tgt('$ Cash Collected')):'Lo que entró',c:'var(--ok)',d:chip('$ Cash Collected','$')},
       (function(){var c=f('$ Cash Collected'),a=f('$ Investment ADS Total'),p=c==null?null:c-(a||0);return {t:'Profit',v:g.din(p),sub:(c?g.pc(p/c*100)+' del cash · ':'')+'cash collected − anuncios',c:p==null?'var(--mid)':p>=0?'var(--ok)':'var(--mal)'}})(),
+      // % Profit sobre Cash Collected (Angel, 13 dic 2026), %Profit BH 40 a 60%
+      (function(){var c=f('$ Cash Collected'),a=f('$ Investment ADS Total'),pp=c?(c-(a||0))/c*100:null;return {t:'% Profit sobre Cash Collected',v:g.pc(pp),sub:'BH 40 a 60%',c:pp==null?'var(--mid)':pp>=40?'var(--ok)':pp>=0?'var(--med)':'var(--mal)'}})(),
       {t:'Facturado nuevo',v:g.din(f('$ New Sales Revenue')),sub:'New Sales Revenue',c:'var(--p2)',d:chip('$ New Sales Revenue','$')},
       {t:'Retorno sobre anuncios',v:X1(f('# Return on Ads (ROAS) Total CC')),sub:'Cash entre anuncios · BH +3x',c:f('# Return on Ads (ROAS) Total CC')>=3?'var(--ok)':f('# Return on Ads (ROAS) Total CC')>=1?'var(--med)':'var(--mal)'}]);
   }
@@ -421,6 +423,7 @@
       {t:'Ventas',v:g.nn(vent),sub:g.nn(bks)+' bookings',c:'var(--p1)'},
       {t:'Invertido en anuncios',v:g.din(ads),sub:'DM, HO y Booking funnel',c:'var(--p3)'},
       {t:'Profit',v:g.din(cash-(ads||0)),sub:(cash?g.pc((cash-(ads||0))/cash*100)+' del cash · ':'')+'cobrado − anuncios',c:cash-(ads||0)>=0?'var(--ok)':'var(--mal)'},
+      (function(){var pp=cash?(cash-(ads||0))/cash*100:null;return {t:'% Profit sobre Cash Collected',v:g.pc(pp),sub:'BH 40 a 60%',c:pp==null?'var(--mid)':pp>=40?'var(--ok)':pp>=0?'var(--med)':'var(--mal)'}})(),
       {t:'Retorno sobre anuncios',v:X1(roas),sub:'Rango BH: +3x',c:roas>=3?'var(--ok)':roas>=1?'var(--med)':'var(--mal)'},
       {t:'Precio actual',v:g.din(precio),sub:'Offer Price',c:'var(--p4)'}]);
     // Hacia dónde va: últimos 3 meses cerrados contra los 3 anteriores
