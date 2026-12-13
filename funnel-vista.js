@@ -241,7 +241,7 @@
     document.querySelectorAll('[data-pc="'+k+'"]').forEach(function(x){x.hidden=!ABRE[k]||!ABRE[x.getAttribute('data-pk')]})};
   var COLC={mqb:'#a8ff3e',desc:'#f5a623',sin:'#9a9a9a',noReal:'#555'};
   var RUTA_TXT={solo:'agendó solo',rescatado:'rescatado',termino:'tú lo agendaste',wa:'WhatsApp',mano:'a mano'};
-  function explorador(F,T,g){
+  function explorador(F,T,g,W){
     var C=F.config||{},B=bench(C),AD=(F.meta&&F.meta.anunciosDia)||[],Cfg=Object.assign({},C,{inicio:T.inicio}),esc=g.esc;
     if(!T.inicio)return '';
     var conj={};
@@ -255,7 +255,9 @@
       var k=Object.keys(conGasto[o.dia]||{});
       if(k.length===1)return ad(k[0],'Sin anuncio identificado (por fecha)').crm.push(o);
       ad('Sin anuncio',SIN[o.origen]||'Sin dato').crm.push(o)});
-    var calc=function(dias,crm){var r=reales({config:Cfg,meta:{dias:dias},crm:crm,modo:F.modo});r.crm=crm;return r};
+    // Con un periodo elegido arriba (año, trimestre o semana), todo es de ese periodo; las personas, las que llegaron en él
+    var enP=function(o){return !W||(o.dia>=W.d&&o.dia<=W.h)||(o.diaLlamada&&o.diaLlamada>=W.d&&o.diaLlamada<=W.h)};
+    var calc=function(dias,crm){var r=reales({config:Cfg,meta:{dias:dias},crm:crm,modo:F.modo},W||undefined);r.crm=crm.filter(enP);return r};
     var mini=function(r){var t=r.leads;if(!t)return '<span class="sub">—</span>';
       return '<div style="display:flex;gap:1px;height:14px;width:120px;border-radius:4px;overflow:hidden">'+[['mqb',r.mqb],['desc',r.desc],['sin',r.sinCont]].filter(function(p){return p[1]}).map(function(p){return '<div style="flex:'+p[1]+';background:'+COLC[p[0]]+'"></div>'}).join('')+'</div>'+
       '<span class="sub" style="font-size:12px">'+r.mqb+' MQB · '+r.desc+' desc. · '+r.sinCont+' sin contacto</span>'};
@@ -288,9 +290,9 @@
           gente(a.r.crm,ka,COLS,k);
       }).join('');
     }).join('');
-    var tot='<tr><td class="n"><b>Total</b></td>'+celdas(Object.assign({},T,{cash1:T.cash1}))+'</tr>';
+    var tot='<tr><td class="n"><b>Total</b></td>'+celdas(W?reales(F,W):T)+'</tr>';
     var ley='<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:0 0 8px">'+[['mqb','MQB'],['desc','Descalificado'],['sin','Sin contacto']].map(function(p){return '<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+COLC[p[0]]+';margin-right:5px"></i>'+p[1]+'</span>'}).join('')+'<span class="sub">· Toca un conjunto para ver sus anuncios; 👥 abre quién es cada lead. Costo por MQB en color contra tu benchmark ('+din(B.cpmqb.bien)+').</span></div>';
-    return g.panel('Conjuntos y anuncios · acumulado','',ley+'<div class="tscroll"><table class="tt"><thead><tr><th>Conjunto / anuncio</th><th>Invertido</th><th>Leads · $ c/u</th><th>Contacto</th><th>MQB · $ c/u</th><th>SQB · % · $ c/u</th><th>Show</th><th>Ventas</th></tr></thead><tbody>'+cuerpo+tot+'</tbody></table></div>','full');
+    return g.panel('Conjuntos y anuncios · '+(W?W.t+(W.tipo==='sem'?' ('+W.r+')':''):'toda la campaña'),'',ley+'<div class="tscroll"><table class="tt"><thead><tr><th>Conjunto / anuncio</th><th>Invertido</th><th>Leads · $ c/u</th><th>Contacto</th><th>MQB · $ c/u</th><th>SQB · % · $ c/u</th><th>Show</th><th>Ventas</th></tr></thead><tbody>'+cuerpo+tot+'</tbody></table></div>','full');
   }
 
   // Números reales de la campaña desde el CRM y Meta
@@ -455,22 +457,41 @@
     return l;
   }
   var LLSEM='asf-funnel-semana';
-  // Guarda 'todo', 'curso' (la semana en curso, aunque cambie) o el número de una semana cerrada
-  function semSel(S){
+  // Periodos (Angel, 12 dic 2026: "por año, por cuartos Q1 a Q4 y luego por semanas", cambiando la vista):
+  // 'todo', 'aAAAA' (año), 'qAAAA-N' (trimestre), 'curso' (semana en curso) o el número de una semana.
+  // Cada periodo es {d,h,t,r,de}; las semanas además traen n y curso.
+  function anios(T){var l=[];if(!T.inicio)return l;for(var y=+T.inicio.slice(0,4);y<=+T.hoy.slice(0,4);y++)l.push(y);return l}
+  function periodoAnio(y,T){return {k:'a'+y,tipo:'anio',d:y+'-01-01',h:y+'-12-31',t:'Año '+y,r:'ene a dic',de:'del año '+y,curso:T.hoy.slice(0,4)==String(y)}}
+  function periodoQ(y,q,T){var m1=(q-1)*3+1,d=y+'-'+(m1<10?'0':'')+m1+'-01',fin=new Date(Date.UTC(y,q*3,0)).toISOString().slice(0,10);
+    return {k:'q'+y+'-'+q,tipo:'q',d:d,h:fin,t:'Q'+q+' '+y,r:MES3[m1-1]+' a '+MES3[m1+1],de:'del Q'+q+' '+y,curso:T.hoy>=d&&T.hoy<=fin,vacio:fin<T.inicio||d>T.hoy}}
+  // Guarda 'todo', 'curso' (la semana en curso, aunque cambie), el número de una semana cerrada, un año o un trimestre
+  function semSel(S,T){
     var v='curso';try{v=localStorage.getItem(LLSEM)||'curso'}catch(e){}
     if(window.ASFF&&window.ASFF._sem)v=window.ASFF._sem;
     if(v==='todo')return null;
-    return S.filter(function(s){return v==='curso'?s.curso:String(s.n)===v})[0]||S[S.length-1]||null;
+    var m=/^a(\d{4})$/.exec(v);if(m&&T)return periodoAnio(+m[1],T);
+    m=/^q(\d{4})-([1-4])$/.exec(v);if(m&&T)return periodoQ(+m[1],+m[2],T);
+    var w=S.filter(function(s){return v==='curso'?s.curso:String(s.n)===v})[0]||S[S.length-1]||null;
+    if(w){w.tipo='sem';w.de='de la '+w.t.toLowerCase();w.k=w.curso?'curso':String(w.n)}
+    return w;
   }
-  function botones(S,W){
-    var b=function(k,t,sub,on){return '<button class="fbsem" data-fbsem="'+k+'" aria-pressed="'+on+'"><b>'+t+'</b><small>'+sub+'</small></button>'};
-    return '<div class="fbsems" role="group" aria-label="Semana">'+b('todo','Toda la campaña','desde el arranque',!W)+S.map(function(s){return b(s.curso?'curso':s.n,s.t+(s.curso?' · en curso':''),s.r,!!W&&W.n===s.n)}).join('')+'</div>';
+  function botones(S,W,T){
+    var b=function(k,t,sub,on,off){return '<button class="fbsem" data-fbsem="'+k+'" aria-pressed="'+on+'"'+(off?' disabled style="opacity:.35"':'')+'><b>'+t+'</b><small>'+sub+'</small></button>'};
+    var tipo=W?W.tipo:'todo',ys=anios(T),y=W&&W.d?+W.d.slice(0,4):+T.hoy.slice(0,4),qHoy=Math.floor((+T.hoy.slice(5,7)-1)/3)+1;
+    // Primera fila: cómo quieres verlo; segunda: cuál
+    var tabs=[['todo','Toda la campaña','todo'],['anio','Por año','a'+T.hoy.slice(0,4)],['q','Por trimestre','q'+T.hoy.slice(0,4)+'-'+qHoy],['sem','Por semana','curso']];
+    var fila1='<div class="fbsems" role="group" aria-label="Cómo verlo" style="margin-bottom:6px">'+tabs.map(function(x){return '<button class="fbsem" data-fbsem="'+x[2]+'" aria-pressed="'+(tipo===x[0])+'" style="min-width:0;padding:6px 14px"><b>'+x[1]+'</b></button>'}).join('')+'</div>';
+    var fila2='';
+    if(tipo==='anio')fila2=ys.map(function(a){var p=periodoAnio(a,T);return b(p.k,p.t+(p.curso?' · en curso':''),p.r,W.k===p.k)}).join('');
+    if(tipo==='q')fila2=(ys.length>1?ys:[y]).map(function(a){return [1,2,3,4].map(function(q){var p=periodoQ(a,q,T);return b(p.k,p.t+(p.curso?' · en curso':''),p.r,W.k===p.k,p.vacio)}).join('')}).join('');
+    if(tipo==='sem')fila2=S.map(function(s){return b(s.curso?'curso':s.n,s.t+(s.curso?' · en curso':''),s.r,!!W&&W.n===s.n)}).join('');
+    return fila1+(fila2?'<div class="fbsems" role="group" aria-label="Periodo">'+fila2+'</div>':'');
   }
   var conMuestra=function(e,n){return chip(e)+(e&&n<MUESTRA?' <small class="fbpd">pocos datos ('+n+')</small>':'')};
 
   // Qué revisar: cada tasa en orden de la cadena, con lo que todavía se puede mover y la primera acción de booking-funnel-kpis.md
   function revisar(R,B,W){
-    var vivo=W?W.curso:true,per=W?'la semana':'la campaña',s1=function(n,a,b){return n+' '+(n===1?a:b)};
+    var vivo=W?W.curso:true,per=W?(W.tipo==='anio'?'el año':W.tipo==='q'?'el trimestre':'la semana'):'la campaña',s1=function(n,a,b){return n+' '+(n===1?a:b)};
     // cuántos faltan de los que siguen abiertos para quedar en "bien"
     var faltan=function(b,hechos,base,abiertos,uno,varios,verbo){
       if(!abiertos)return '';
@@ -506,7 +527,7 @@
       return '<div class="fbr '+(x.e||'nada')+(x===primero?(x.n>=MUESTRA?' pri':' pri tem'):'')+'"><div class="fbrh"><span>'+x.t+'</span>'+(x===primero?'<em>'+(x.n>=MUESTRA?'Empieza aquí':'Señal temprana')+'</em>':'')+'</div><b>'+x.v+'</b> '+(x.e?conMuestra(x.e,x.n):'<small class="fbpd">sin datos todavía</small>')+
         '<small>'+x.s+' · bien '+x.meta+'</small>'+(vivo&&x.nota?'<p>'+x.nota+'</p>':'')+((x.e==='bad'||x.e==='w')?'<p class="fba">→ '+x.a+'</p>':'')+(x.ext||'')+'</div>'}).join('')+'</div>';
     if(R.sinMarcar)h='<div class="empty" style="margin-bottom:10px"><b>'+s1(R.sinMarcar,'llamada ya pasó y sigue','llamadas ya pasaron y siguen')+' en Llamada Confirmada</b>Márcalas en el CRM para que la asistencia salga bien.</div>'+h;
-    return G().panel('Qué revisar '+(W?(W.curso?'esta semana':'de la '+W.t.toLowerCase()):'de la campaña'),'En el orden de la cadena: se arregla la primera que está mal, una cosa a la vez. El color compara contra tu benchmark'+(vivo?' y la nota dice cuánto falta para corregirlo':'')+'. Con menos de '+MUESTRA+' datos es solo una señal temprana.',h,'full');
+    return G().panel('Qué revisar '+(W?(W.tipo==='sem'&&W.curso?'esta semana':W.de):'de la campaña'),'En el orden de la cadena: se arregla la primera que está mal, una cosa a la vez. El color compara contra tu benchmark'+(vivo?' y la nota dice cuánto falta para corregirlo':'')+'. Con menos de '+MUESTRA+' datos es solo una señal temprana.',h,'full');
   }
 
   function semanaContra(F,S,T,B,W){
@@ -541,7 +562,7 @@
     if(!F0)return '<div class="wrap"><div class="empty"><b>El booking funnel todavía no llega a la página</b>'+g.esc(err||'Se lee cada 10 min.')+'</div></div>';
     var modo=modoSel(),F=derivar(F0,modo),TX=TEXTOS[modo];
     window.ASFF._Fm=F;
-    var C=F.config||{},T=reales(F),S=semanas(T),W=semSel(S),R=W?reales(F,W):T,p=leer(C),B=bench(C);
+    var C=F.config||{},T=reales(F),S=semanas(T),W=semSel(S,T),R=W?reales(F,W):T,p=leer(C),B=bench(C);
     var s=CSS+'<div class="wrap">'+g.cab('Ventas',TX.t,TX.s)+selModo(modo);
     if(F.errores&&F.errores.length)s+='<div class="empty" style="margin-bottom:12px"><b>No se pudo leer todo</b>'+g.esc(F.errores.join(' · '))+' (se muestran los últimos datos buenos)</div>';
 
@@ -553,16 +574,16 @@
       // Como g.tiles pero con el chip de color (g.tiles escapa el HTML)
       var t=function(tit,v,sub,b,val){return [tit,v,sub,b&&val!=null?(W?conMuestra(estado(B[b],val),R.base[b]):R.base[b]>=MUESTRA?chip(estado(B[b],val)):' · pocos datos'):'']};
       var tiles=function(l){return '<div class="ntiles">'+l.map(function(x){return '<div class="nt"><span>'+g.esc(x[0])+'</span><b>'+g.esc(x[1])+'</b>'+(x[2]?'<small>'+g.esc(x[2])+(x[3]||'')+'</small>':'')+(x[4]||'')+'</div>'}).join('')+'</div>'};
-      if(modo!=='dm')s+=explorador(F,T,g);
-      s+=botones(S,W)+(C.notas||[]).map(function(x){return '<div class="fbaviso"><b>'+G().esc(x.titulo)+'</b>'+G().esc(x.texto)+'</div>'}).join('')+revisar(R,B,W)+(modo!=='dm'?leadASqb(R,g):'');
+      // Orden (Angel, 12 dic 2026): periodo, indicadores, del lead al SQB y después conjuntos y anuncios (del mismo periodo)
+      s+=botones(S,W,T)+(C.notas||[]).map(function(x){return '<div class="fbaviso"><b>'+G().esc(x.titulo)+'</b>'+G().esc(x.texto)+'</div>'}).join('')+revisar(R,B,W)+(modo!=='dm'?leadASqb(R,g)+explorador(F,T,g,W):'');
       // Los cuadros de abajo se quitaron (Angel, 9 dic 2026): todo va en el tablero de arriba (revisar)
       // El DM orgánico, aparte (no es de ninguna campaña de anuncios; Ads a DM tiene su propia vista desde el 8 dic 2026)
       var DM=reales({config:Object.assign({},C,{inicio:T.inicio}),meta:{dias:{}},crm:F.crm,soloDM:'org'},W);
-      if(DM.agendas||DM.show)s+='<p class="fbaviso">Aparte, orgánico de Instagram (DM y link del perfil, sin anuncio, no cuentan en estos números'+(W?', '+W.t.toLowerCase():'')+'): '+DM.agendas+(DM.agendas===1?' agenda':' agendas')+', '+DM.mqb+' MQB, '+DM.show+' show, '+DM.ofertas+(DM.ofertas===1?' oferta':' ofertas')+', '+DM.ventas+(DM.ventas===1?' venta':' ventas')+(DM.cash1?', '+din(DM.cash1)+' de cash':'')+'.</p>';
-      if(W)s+=diaPorDia(F,W,B,T.hoy,T.inicio);
+      if(DM.agendas||DM.show)s+='<p class="fbaviso">Aparte, orgánico de Instagram (DM y link del perfil, sin anuncio, no cuentan en estos números'+(W?', '+W.de:'')+'): '+DM.agendas+(DM.agendas===1?' agenda':' agendas')+', '+DM.mqb+' MQB, '+DM.show+' show, '+DM.ofertas+(DM.ofertas===1?' oferta':' ofertas')+', '+DM.ventas+(DM.ventas===1?' venta':' ventas')+(DM.cash1?', '+din(DM.cash1)+' de cash':'')+'.</p>';
+      if(W&&W.tipo==='sem')s+=diaPorDia(F,W,B,T.hoy,T.inicio);
       // Semana contra semana se quitó (Angel, 9 dic 2026): la semana se ve con los botones de arriba. La función semanaContra sigue en el archivo.
       var cu=function(k){return R.Q.filter(function(o){return o[k]}).length};
-      s+=g.panel(W?'En qué van los MQB de la '+W.t.toLowerCase():'Embudo de la campaña',W?'Los que agendaron esa semana y hasta dónde han llegado hoy, aunque su llamada haya sido después. Cada % es contra la etapa anterior.':'Solo agendas calificadas (MQB). Cada % es contra la etapa anterior.',g.embudo([{t:'Agendas calificadas',v:R.mqb},{t:'Confirmaron',v:cu('confirmada')},{t:'Asistieron',v:cu('asistio')},{t:'Oferta',v:cu('oferta')},{t:'Ventas',v:cu('venta')}]),'full');
+      s+=g.panel(W?'En qué van los MQB '+W.de:'Embudo de la campaña',W?'Los que agendaron en ese periodo y hasta dónde han llegado hoy, aunque su llamada haya sido después. Cada % es contra la etapa anterior.':'Solo agendas calificadas (MQB). Cada % es contra la etapa anterior.',g.embudo([{t:'Agendas calificadas',v:R.mqb},{t:'Confirmaron',v:cu('confirmada')},{t:'Asistieron',v:cu('asistio')},{t:'Oferta',v:cu('oferta')},{t:'Ventas',v:cu('venta')}]),'full');
       if(modo!=='dm')s+=procedencia(F,T,S,g);
       // Prospectos por etapa se quitó (Angel, 9 dic 2026). La función tablero sigue en el archivo.
     }
