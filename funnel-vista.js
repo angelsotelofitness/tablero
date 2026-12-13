@@ -553,6 +553,8 @@
       tile('ROAS FECC-UF (cash upfront)',rx(R.roiCash),din(R.cash1)+' cobrado ÷ '+din(R.gasto)+' en anuncios · BH 2 a 5x',col(R.roiCash==null?null:R.roiCash>=2),chipB(R.roiCash==null?null:R.roiCash>=2))+
       tile('$ AOV-UF · primer cobro por venta',R.ventas?din(aovUF):'Sin ventas',R.ventas?din(cashV)+' cobrado en la llamada ÷ '+s1n(R.ventas,'venta','ventas'):'cobrado en la llamada ÷ ventas','inherit')+
       tile('% Cash Collected sin reservas',cob==null?'—':pc(cob),(R.fact?din(cashV)+' de '+din(R.fact)+' facturado · ':'')+'BH más de 50%',col(cob==null?null:cob>50),chipB(cob==null?null:cob>50))+
+      // % Profit sobre Cash Collected (fila del Success Tracker v2; Angel, 13 dic 2026), %Profit BH 40 a 60%
+      tile('% Profit sobre Cash Collected',R.pctProfit==null?'—':pc(R.pctProfit),(R.cash1?dn(R.profit)+' de profit ('+din(R.cash1)+' cobrado − '+din(R.gasto)+' en anuncios) · ':'')+'BH 40 a 60%',col(R.pctProfit==null?null:R.pctProfit>=40),chipB(R.pctProfit==null?null:R.pctProfit>=40))+
       '</div>';
     return g.panel('¿Puedo escalar? '+(W?W.de:'de la campaña'),'',h,'full');
   }
