@@ -30,7 +30,8 @@ const descifrar = (archivo) => {
   const previo = descifrar(path.join(D, 'funnel.json')), hist = descifrar(path.join(D, 'historial.json'));
   if (previo) fs.writeFileSync(F, JSON.stringify(previo));
   if (hist) fs.writeFileSync(H, JSON.stringify(hist));
-  global.ASF_NUBE = { meta: S.meta, lc: S.lc, loc: C.loc, funnel: C.funnel };
+  // De qué anuncio vino cada lead de WhatsApp: lo une el motor en la PC y subir.js lo manda cifrado (d/atribucion.json)
+  global.ASF_NUBE = { meta: S.meta, lc: S.lc, loc: C.loc, funnel: C.funnel, clicsWa: descifrar(path.join(D, 'atribucion.json')) || {} };
   try {
     const r = await require('./funnel-bf.js').actualizarFunnel(F, H);
     r.nube = true;

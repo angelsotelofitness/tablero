@@ -133,7 +133,8 @@ async function leerCRM(cfg, historial, metaDM, eventos) {
   } catch (e) { /* si falla, se cuentan solo las del formulario */ }
   const ahora = new Date().toISOString();
   // Anuncio de los que escribieron por WhatsApp: clic al botón de la página (whatsapp/clics-whatsapp.js, 10 dic 2026)
-  const clicsWa = leerJson(path.join(__dirname, '..', 'whatsapp', 'clics-atribucion.json'), {});
+  // En la nube llega cifrado desde la PC (lo arma el motor de WhatsApp al unir el mensaje con su clic)
+  const clicsWa = NUBE ? NUBE.clicsWa || {} : leerJson(path.join(__dirname, '..', 'whatsapp', 'clics-atribucion.json'), {});
   for (const [id, c] of Object.entries(clicsWa)) if (c.origen === 'organico') deOrganico.add(id);
   const lista = [];
   for (const x of opps) {
