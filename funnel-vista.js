@@ -522,8 +522,8 @@
     l.splice(pos('asis')+1,0,inf('Show ups',String(R.show),R.noShow+' no llegaron · '+R.porTener+' por tener su llamada'),inf('Costo por show up',din(R.cpshow),'inversión ÷ asistencias'));
     l.splice(pos('cierre')+1,0,
       inf('Facturado',din(R.fact),s1(R.ventas,'venta','ventas')+(R.factPend?' · '+R.factPend+' sin valor en el CRM':'')),
-      inf('Cash upfront',din(R.cash1),(R.nRes?'incluye '+din(R.cashRes)+' de '+s1(R.nRes,'reserva','reservas'):'contado, primer pago y reservas')+(R.cashPend?' · '+R.cashPend+' sin monto en el CRM':'')),
-      inf('ROAS',rx(R.roas),'facturado ÷ inversión · cash upfront: '+rx(R.roiCash)));
+      inf('Cash upfront',din(R.cash1),(R.nRes?'incluye '+din(R.cashRes)+' de '+s1(R.nRes,'reserva','reservas'):'contado, primer pago y reservas')+(R.cashPend?' · '+R.cashPend+' sin monto en el CRM':'')));
+    // El ROAS salió a su propio panel "¿Puedo escalar?" (Angel, 12 dic 2026)
     l.push(inf('Profit','<span style="color:'+(R.profit<0?'var(--mal)':'var(--ok)')+'">'+dn(R.profit)+'</span>',(R.cash1?pc(R.pctProfit)+' del cash upfront · ':'')+'cash upfront − inversión'));
     // Primero lo que ya tiene muestra; con pocos datos solo se marca como señal temprana (Ojo)
     l.forEach(function(x){if(!x.info)x.e=estado(B[x.k],R[x.k])});
@@ -536,6 +536,23 @@
     if(R.sinMarcar)h='<div class="empty" style="margin-bottom:10px"><b>'+s1(R.sinMarcar,'llamada ya pasó y sigue','llamadas ya pasaron y siguen')+' en Llamada Confirmada</b>Márcalas en el CRM para que la asistencia salga bien.</div>'+h;
     return G().panel('Qué revisar '+(W?(W.tipo==='sem'&&W.curso?'esta semana':W.de):'de la campaña'),'En el orden de la cadena: se arregla la primera que está mal, una cosa a la vez. El color compara contra tu benchmark'+(vivo?' y la nota dice cuánto falta para corregirlo':'')+'. Con menos de '+MUESTRA+' datos es solo una señal temprana.',h,'full');
   }
+
+  // ¿Puedo escalar? (Angel, 12 dic 2026: "eso es lo que me va a decir si puedo escalar o no"): ROAS de facturación,
+  // ROAS de cash upfront, AOV (facturado ÷ ventas) y % cobrado (cash de las ventas ÷ facturado; tiene que ser más de 50%).
+  // El % cobrado no cuenta las reservas sin venta (no tienen facturado).
+  function escalar(R,g,W){
+    var cashV=R.cash1-(R.cashRes||0),cob=R.fact?cashV/R.fact*100:null,aov=R.ventas?R.fact/R.ventas:null;
+    var col=function(ok){return ok==null?'inherit':ok?'var(--ok)':'#ff6b6b'};
+    var tile=function(t,v,s,c,chipT){return '<div class="fbr nada" style="flex:1 1 200px"><div class="fbrh"><span>'+t+'</span></div><b style="font-size:2em;color:'+c+'">'+v+'</b>'+(chipT||'')+'<small>'+s+'</small></div>'};
+    var h='<div class="fbrev">'+
+      tile('ROAS facturación',rx(R.roas),din(R.fact)+' facturado ÷ '+din(R.gasto)+' invertido',col(R.roas==null?null:R.roas>=1))+
+      tile('ROAS cash upfront',rx(R.roiCash),din(R.cash1)+' cobrado ÷ '+din(R.gasto)+' · arriba de 1x los anuncios se pagan con lo cobrado',col(R.roiCash==null?null:R.roiCash>=1))+
+      tile('AOV · ticket promedio',R.ventas?din(aov):'Sin ventas',R.ventas?din(R.fact)+' ÷ '+s1n(R.ventas,'venta','ventas'):'facturado ÷ ventas','inherit')+
+      tile('% cobrado de lo facturado',cob==null?'—':pc(cob),(R.fact?din(cashV)+' de '+din(R.fact)+' · ':'')+'bien más de 50%',col(cob==null?null:cob>50),cob==null?'':' <span class="chip '+(cob>50?'ok':'bad')+'">'+(cob>50?'Bien':'Mal')+'</span>')+
+      '</div>';
+    return g.panel('¿Puedo escalar? '+(W?W.de:'de la campaña'),'',h,'full');
+  }
+  var s1n=function(n,a,b){return n+' '+(n===1?a:b)};
 
   function semanaContra(F,S,T,B,W){
     var cols=S.map(function(s){var no=((F.config||{}).notas||[]).filter(function(x){return s.d>=x.desde}).pop();return {t:s.t+(s.curso?' · en curso':''),r:s.r+(no?'<br>'+G().esc(no.corta):''),R:reales(F,s),on:!!W&&W.n===s.n}}).concat([{t:'Campaña',r:'desde el arranque',R:T}]);
@@ -582,7 +599,7 @@
       var t=function(tit,v,sub,b,val){return [tit,v,sub,b&&val!=null?(W?conMuestra(estado(B[b],val),R.base[b]):R.base[b]>=MUESTRA?chip(estado(B[b],val)):' · pocos datos'):'']};
       var tiles=function(l){return '<div class="ntiles">'+l.map(function(x){return '<div class="nt"><span>'+g.esc(x[0])+'</span><b>'+g.esc(x[1])+'</b>'+(x[2]?'<small>'+g.esc(x[2])+(x[3]||'')+'</small>':'')+(x[4]||'')+'</div>'}).join('')+'</div>'};
       // Orden (Angel, 12 dic 2026): periodo, indicadores, del lead al SQB y después conjuntos y anuncios (del mismo periodo)
-      s+=botones(S,W,T)+(C.notas||[]).map(function(x){return '<div class="fbaviso"><b>'+G().esc(x.titulo)+'</b>'+G().esc(x.texto)+'</div>'}).join('')+revisar(R,B,W)+(modo!=='dm'?leadASqb(R,g)+explorador(F,T,g,W):'');
+      s+=botones(S,W,T)+(C.notas||[]).map(function(x){return '<div class="fbaviso"><b>'+G().esc(x.titulo)+'</b>'+G().esc(x.texto)+'</div>'}).join('')+revisar(R,B,W)+escalar(R,g,W)+(modo!=='dm'?leadASqb(R,g)+explorador(F,T,g,W):'');
       // Los cuadros de abajo se quitaron (Angel, 9 dic 2026): todo va en el tablero de arriba (revisar)
       // El DM orgánico, aparte (no es de ninguna campaña de anuncios; Ads a DM tiene su propia vista desde el 8 dic 2026)
       var DM=reales({config:Object.assign({},C,{inicio:T.inicio}),meta:{dias:{}},crm:F.crm,soloDM:'org'},W);
