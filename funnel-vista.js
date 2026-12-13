@@ -464,13 +464,19 @@
   function periodoAnio(y,T){return {k:'a'+y,tipo:'anio',d:y+'-01-01',h:y+'-12-31',t:'Año '+y,r:'ene a dic',de:'del año '+y,curso:T.hoy.slice(0,4)==String(y)}}
   function periodoQ(y,q,T){var m1=(q-1)*3+1,d=y+'-'+(m1<10?'0':'')+m1+'-01',fin=new Date(Date.UTC(y,q*3,0)).toISOString().slice(0,10);
     return {k:'q'+y+'-'+q,tipo:'q',d:d,h:fin,t:'Q'+q+' '+y,r:MES3[m1-1]+' a '+MES3[m1+1],de:'del Q'+q+' '+y,curso:T.hoy>=d&&T.hoy<=fin,vacio:fin<T.inicio||d>T.hoy}}
-  // Guarda 'todo', 'curso' (la semana en curso, aunque cambie), el número de una semana cerrada, un año o un trimestre
+  // Por mes (Angel, 12 dic 2026): 'mAAAA-MM'
+  var MESL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  function periodoMes(y,m,T){var mm=(m<10?'0':'')+m,d=y+'-'+mm+'-01',fin=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);
+    return {k:'m'+y+'-'+mm,tipo:'mes',d:d,h:fin,t:MESL[m-1]+' '+y,r:'1 al '+(+fin.slice(8))+' '+MES3[m-1],de:'de '+MESL[m-1].toLowerCase()+' '+y,curso:T.hoy>=d&&T.hoy<=fin}}
+  function meses(T){var l=[];if(!T.inicio)return l;for(var y=+T.inicio.slice(0,4),m=+T.inicio.slice(5,7);y*12+m<=+T.hoy.slice(0,4)*12+ +T.hoy.slice(5,7);m++){if(m>12){m=1;y++}l.push(periodoMes(y,m,T))}return l}
+  // Guarda 'todo', 'curso' (la semana en curso, aunque cambie), el número de una semana cerrada, un año, un trimestre o un mes
   function semSel(S,T){
     var v='curso';try{v=localStorage.getItem(LLSEM)||'curso'}catch(e){}
     if(window.ASFF&&window.ASFF._sem)v=window.ASFF._sem;
     if(v==='todo')return null;
     var m=/^a(\d{4})$/.exec(v);if(m&&T)return periodoAnio(+m[1],T);
     m=/^q(\d{4})-([1-4])$/.exec(v);if(m&&T)return periodoQ(+m[1],+m[2],T);
+    m=/^m(\d{4})-(\d{2})$/.exec(v);if(m&&T)return periodoMes(+m[1],+m[2],T);
     var w=S.filter(function(s){return v==='curso'?s.curso:String(s.n)===v})[0]||S[S.length-1]||null;
     if(w){w.tipo='sem';w.de='de la '+w.t.toLowerCase();w.k=w.curso?'curso':String(w.n)}
     return w;
@@ -479,11 +485,12 @@
     var b=function(k,t,sub,on,off){return '<button class="fbsem" data-fbsem="'+k+'" aria-pressed="'+on+'"'+(off?' disabled style="opacity:.35"':'')+'><b>'+t+'</b><small>'+sub+'</small></button>'};
     var tipo=W?W.tipo:'todo',ys=anios(T),y=W&&W.d?+W.d.slice(0,4):+T.hoy.slice(0,4),qHoy=Math.floor((+T.hoy.slice(5,7)-1)/3)+1;
     // Primera fila: cómo quieres verlo; segunda: cuál
-    var tabs=[['todo','Toda la campaña','todo'],['anio','Por año','a'+T.hoy.slice(0,4)],['q','Por trimestre','q'+T.hoy.slice(0,4)+'-'+qHoy],['sem','Por semana','curso']];
+    var tabs=[['todo','Toda la campaña','todo'],['anio','Por año','a'+T.hoy.slice(0,4)],['q','Por trimestre','q'+T.hoy.slice(0,4)+'-'+qHoy],['mes','Por mes','m'+T.hoy.slice(0,7)],['sem','Por semana','curso']];
     var fila1='<div class="fbsems" role="group" aria-label="Cómo verlo" style="margin-bottom:6px">'+tabs.map(function(x){return '<button class="fbsem" data-fbsem="'+x[2]+'" aria-pressed="'+(tipo===x[0])+'" style="min-width:0;padding:6px 14px"><b>'+x[1]+'</b></button>'}).join('')+'</div>';
     var fila2='';
     if(tipo==='anio')fila2=ys.map(function(a){var p=periodoAnio(a,T);return b(p.k,p.t+(p.curso?' · en curso':''),p.r,W.k===p.k)}).join('');
     if(tipo==='q')fila2=(ys.length>1?ys:[y]).map(function(a){return [1,2,3,4].map(function(q){var p=periodoQ(a,q,T);return b(p.k,p.t+(p.curso?' · en curso':''),p.r,W.k===p.k,p.vacio)}).join('')}).join('');
+    if(tipo==='mes')fila2=meses(T).map(function(p){return b(p.k,p.t+(p.curso?' · en curso':''),p.r,W.k===p.k)}).join('');
     if(tipo==='sem')fila2=S.map(function(s){return b(s.curso?'curso':s.n,s.t+(s.curso?' · en curso':''),s.r,!!W&&W.n===s.n)}).join('');
     return fila1+(fila2?'<div class="fbsems" role="group" aria-label="Periodo">'+fila2+'</div>':'');
   }
@@ -491,7 +498,7 @@
 
   // Qué revisar: cada tasa en orden de la cadena, con lo que todavía se puede mover y la primera acción de booking-funnel-kpis.md
   function revisar(R,B,W){
-    var vivo=W?W.curso:true,per=W?(W.tipo==='anio'?'el año':W.tipo==='q'?'el trimestre':'la semana'):'la campaña',s1=function(n,a,b){return n+' '+(n===1?a:b)};
+    var vivo=W?W.curso:true,per=W?(W.tipo==='anio'?'el año':W.tipo==='q'?'el trimestre':W.tipo==='mes'?'el mes':'la semana'):'la campaña',s1=function(n,a,b){return n+' '+(n===1?a:b)};
     // cuántos faltan de los que siguen abiertos para quedar en "bien"
     var faltan=function(b,hechos,base,abiertos,uno,varios,verbo){
       if(!abiertos)return '';
