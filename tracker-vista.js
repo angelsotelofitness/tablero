@@ -27,7 +27,7 @@
   var CR_CAL='%Close Rate calificados',CR_TOT='%Close Rate total',COMMIT='% Commitment';
   var BK=null; // Bookings resumido (porMes, porDia) del tracker
   var ofcMes=function(m){var x=BK&&BK.porMes?BK.porMes[m.id]:null;return x?x.ofertasCalif:null};
-  var RANGOS=[['%show up rate',[65,75],'BH 65 a 75%'],['%close rate calificados',[25,30],'BH 25 a 30%'],['% offers',[90,100],'BH +90%'],['%dm to booking',[5,10],'BH 5 a 10%'],['%booking offer to booking',[50,70],'BH 50 a 70%'],['% cash collected',[40,100],'Más de 40%']];
+  var RANGOS=[['%show up rate',[65,75],'BH 65 a 75%'],['%close rate calificados',[25,30],'BH 25 a 30%'],['% offers',[90,100],'BH +90%'],['%dm to booking',[5,10],'BH 5 a 10%'],['%booking offer to booking',[50,70],'BH 50 a 70%'],['% cash collected',[50,100],'BH más de 50%']];
   var rangoDe=function(et){var n=norm(et);for(var i=0;i<RANGOS.length;i++)if(n.indexOf(RANGOS[i][0])===0)return RANGOS[i];return null};
   // Verde en el rango, ámbar cerca (75% del piso), rojo lejos
   var colorRango=function(v,r){if(v==null||!r)return null;return v>=r[0]?'var(--ok)':v>=r[0]*.75?'var(--med)':'var(--mal)'};
